@@ -43,6 +43,10 @@ def isolate_background_work(monkeypatch, tmp_path):
     monkeypatch.setattr(loader, "get_exogenous_data", lambda *args: pd.DataFrame())
     monkeypatch.setattr("app.main.start_scheduler", lambda: None)
     monkeypatch.setattr("app.main.stop_scheduler", lambda: None)
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "RESEND_API_KEY", "")
+    monkeypatch.setattr(settings, "SMTP_USER", "")
+    monkeypatch.setattr(settings, "SMTP_PASSWORD", "")
     from app.core.security import auth_rate_limiter, task_rate_limiter
     auth_rate_limiter.reset()
     task_rate_limiter.reset()

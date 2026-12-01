@@ -148,3 +148,38 @@ def test_alert_evaluation_engine_price_above_and_below(client, db_session):
     assert "vượt ngưỡng" in messages
     assert "giảm dưới ngưỡng" in messages
 
+
+def test_resend_http_email_provider_success_and_error(monkeypatch):
+    """TC-ALT-04: Kiểm tra gửi Email qua Resend HTTP API (cổng HTTPS 443) cho cả trường hợp 200 OK và lỗi."""
+    from types import SimpleNamespace
+    from app.core.config import settings
+    from app.services import alert_service
+
+    captured = {}
+
+    def fake_post_ok(url, headers=None, json=None, timeout=None, verify=None):
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["json"] = json
+        captured["verify"] = verify
+        return SimpleNamespace(status_code=200, text='{"id": "email_123"}')
+
+    monkeypatch.setattr(settings, "RESEND_API_KEY", "re_test_dummy_key")
+    monkeypatch.setattr(settings, "RESEND_FROM", "AgroForecast <onboarding@resend.dev>")
+    monkeypatch.setattr(alert_service.requests, "post", fake_post_ok)
+
+    assert alert_service.send_email_notification("farmer@example.com", "Test", "<p>Hi</p>") is True
+    assert captured["url"] == "https://api.resend.com/emails"
+    assert captured["headers"]["Authorization"] == "Bearer re_test_dummy_key"
+    assert captured["json"]["to"] == ["farmer@example.com"]
+    assert captured["verify"] is True
+
+    # Error status branch
+    monkeypatch.setattr(
+        alert_service.requests,
+        "post",
+        lambda *a, **kw: SimpleNamespace(status_code=403, text="Forbidden"),
+    )
+    assert alert_service.send_email_notification("farmer@example.com", "Test", "<p>Hi</p>") is False
+
+

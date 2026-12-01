@@ -110,6 +110,10 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     EMAIL_FROM: str = "AgroForecast <no-reply@agroforecast.vn>"
 
+    # Resend HTTP Email API (HTTPS 443 — bypasses outbound SMTP port blocks on cloud free/trial tiers)
+    RESEND_API_KEY: str = ""
+    RESEND_FROM: str = "AgroForecast <onboarding@resend.dev>"
+
     @field_validator("SECRET_KEY", mode="before")
     @classmethod
     def ensure_strong_secret_key(cls, value: str) -> str:
